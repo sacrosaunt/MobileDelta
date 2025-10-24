@@ -1,3 +1,5 @@
+import re
+
 class Trie:
     # current val
     # array of subsequent Tries
@@ -27,7 +29,7 @@ def main():
     try:
         with open("wordlist.txt", "r") as file:
             for line in file:
-                stripped = line.strip()
+                stripped = line.strip().upper()
                 if len(stripped) < 3:
                     continue
                 cur = root
@@ -47,29 +49,95 @@ def main():
         pass
 
     # test of trie init
-    request = ""
-    cur = root
-    while request != "exit":
-        options = ""
-        for option in cur.next:
-            options += f" {option}"
+    # request = ""
+    # cur = root
+    # while request != "exit":
+    #     options = ""
+    #     for option in cur.next:
+    #         options += f" {option}"
 
-        print(f"Options: [{options}]")
+    #     print(f"Options: [{options}]")
         
-        request = str(input("next letter > "))
-        if request == "exit":
+    #     request = str(input("next letter > "))
+    #     if request == "exit":
+    #         break
+
+    #     if request == "reset":
+    #         cur = root
+    #         continue
+        
+
+    #     if request not in cur.next:
+    #         print("not an option.")
+    #     else:
+    #         cur = cur.next[request]
+
+    number_mapping = {
+        '2': ['A','B','C'],
+        '3': ['D','E','F'],
+        '4': ['G','H','I'],
+        '5': ['J','K','L'],
+        '6': ['M','N','O'],
+        '7': ['P','Q','R','S'],
+        '8': ['T','U','V'],
+        '9': ['W','X','Y','Z'],
+    }
+
+    request = ""
+    while request != "0":
+        request = re.sub('[^0-9]','', str(input("input 10 digit phone number with no chars. > ")))
+        if request == "0":
             break
 
-        if request == "reset":
-            cur = root
+        # generate combinations
+        if not request:
+            print("No digits detected, try again.")
             continue
-        
-        
-        if request not in cur.next:
-            print("not an option.")
+
+        matches = []
+        seen = set()
+
+        def format_number_with_word(number_str: str, start_index: int, end_index: int, word: str) -> str:
+            chars = list(number_str)
+            chars[start_index:end_index] = list(word)
+            full = ''.join(chars)
+            if len(full) <= 3:
+                return full
+            if len(full) <= 6:
+                return f"({full[:3]}) {full[3:]}"
+            return f"({full[:3]}) {full[3:6]}-{full[6:]}"
+
+        def dfs(index, node, current, start_index):
+            if node.word:
+                key = (start_index, index, current)
+                if key not in seen:
+                    seen.add(key)
+                    matches.append(key)
+            if index == len(request):
+                return
+
+            digit = request[index]
+            if digit not in number_mapping:
+                return
+
+            for letter in number_mapping[digit]:
+                child = node.next.get(letter)
+                if child:
+                    dfs(index + 1, child, current + letter, start_index)
+
+        for start_index in range(len(request)):
+            dfs(start_index, root, "", start_index)
+
+        if matches:
+            formatted_matches = [
+                (format_number_with_word(request, start_index, end_index, word), end_index - start_index, start_index)
+                for start_index, end_index, word in matches
+            ]
+            formatted_matches.sort(key=lambda item: (-item[1], item[2]))
+            for formatted, _, _ in formatted_matches:
+                print(formatted)
         else:
-            cur = cur.next[request]
-        
+            print("No matching words found.")
 
 
 
